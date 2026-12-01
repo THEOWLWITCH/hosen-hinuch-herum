@@ -5128,6 +5128,7 @@ html[data-page="calls"] #resourceArea{display:none!important}
 .ch-team p{margin:0;font-size:13px}.ch-team small{display:block;color:var(--ch-soft)}
 .ch-card-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .ch-credit{margin-top:8px;font-size:11.5px;color:#7b8d98}
+.ch-admin-enter{margin-top:14px;border-top:1px solid #e3e9ee;padding-top:10px}.ch-admin-enter summary{cursor:pointer;font-size:13px;color:#4d6474}
 .ch-section{margin-top:34px}
 .ch-section h3{margin:0 0 4px;font-size:19px;color:#263d4d}
 .ch-section>p{margin:0 0 12px;color:var(--ch-soft)}
@@ -5237,6 +5238,8 @@ html[data-page="calls"] #resourceArea{display:none!important}
   // מנהלת המערכת, או צוות אישור הקולות הקוראים (קוד נפרד).
   const adminToken=()=>{try{return sessionStorage.getItem('hosen_editor_token')||sessionStorage.getItem('hosen_calls_token')||''}catch(e){return ''}};
   const teamKey=id=>store.get('hosen.team.'+id);
+  // כניסת מנהלת הקהילה (קוד הניהול), לכניסה לכל מרחב עבודה ולמחיקה בלי המייל של המוביל/ה.
+  const editorTok=()=>{try{return sessionStorage.getItem('hosen_editor_token')||''}catch(e){return ''}};
   const myName=()=>store.get('hosen.team.myname');
 
   async function api(path,opts={}){
@@ -5622,7 +5625,26 @@ html[data-page="calls"] #resourceArea{display:none!important}
         <label class="wide">המייל שלי*<input name="email" type="email" dir="ltr" required></label>
         ${codeField()}
         <div class="wide"><button class="ch-btn primary">כניסה</button><div class="ch-status"></div></div>
-      </form>`);
+      </form>
+      <details class="ch-admin-enter"${editorTok()?' open':''}><summary>🛡 כניסה של מנהלת הקהילה</summary>
+        <p class="ch-credit">כניסה לכל מרחב עבודה, עם כל ההרשאות של המוביל/ה: עריכה, ניהול הצוות ומחיקת המרחב.</p>
+        <form class="ch-form" data-admin-enter>
+          ${editorTok()?'':'<label class="wide">קוד הניהול*<input name="adminCode" type="password" autocomplete="current-password" dir="ltr" required></label>'}
+          <div class="wide"><button class="ch-btn">🛡 כניסה כמנהלת הקהילה</button><div class="ch-status"></div></div>
+        </form></details>`);
+    m.querySelector('[data-admin-enter]').addEventListener('submit',async e=>{
+      e.preventDefault();const st=e.target.querySelector('.ch-status');setStatus(st,'בודקת…');
+      try{
+        const code=e.target.elements.adminCode?.value.trim();
+        if(code){let tok;try{tok=(await api('/api/auth',{method:'POST',body:JSON.stringify({code,mode:'admin'})})).token}catch(_){throw new Error('קוד הניהול שגוי.')}
+          try{sessionStorage.setItem('hosen_editor_token',tok)}catch(_){}}
+        let j;try{j=await api('/api/teams',{method:'POST',headers:{Authorization:'Bearer '+editorTok()},body:JSON.stringify({action:'admin-enter',id:teamId})})}
+        catch(err){if(err.status===401){try{sessionStorage.removeItem('hosen_editor_token')}catch(_){}}throw err}
+        if(!j.key)throw new Error('הכניסה לא הושלמה. אפשר לנסות שוב.');
+        store.set('hosen.team.'+teamId,j.key);
+        m.close();renderTeams();openWorkspace(teamId);
+      }catch(err){setStatus(st,err.message,'err')}
+    });
     m.querySelector('form').addEventListener('submit',async e=>{
       e.preventDefault();const st=m.querySelector('.ch-status');setStatus(st,'בודקת…');
       try{const body=formData(e.target);const j=await api('/api/teams',{method:'POST',body:JSON.stringify({action:'enter',id:teamId,...body})});
@@ -5689,7 +5711,7 @@ html[data-page="calls"] #resourceArea{display:none!important}
     const key=teamKey(teamId);
     // מרחב סגור: קוד הצוות נשמר בדפדפן אחרי הכניסה הראשונה (5.11.2026).
     const codeKey='hosen.teamcode.'+teamId;
-    const hdr=()=>({'x-team-key':key,'x-team-code':store.get(codeKey)});
+    const hdr=()=>({'x-team-key':key,'x-team-code':store.get(codeKey),...(editorTok()?{Authorization:'Bearer '+editorTok()}:{})});
     let team;
     try{team=await api('/api/teams?id='+encodeURIComponent(teamId),{headers:hdr()})}
     catch(e){
@@ -5944,7 +5966,7 @@ html[data-page="calls"] #resourceArea{display:none!important}
         ${t.members.length===1?'<p class="ch-credit">יש במרחב חבר/ה אחד/ת בלבד. אם הוא כבר לא נחוץ, אפשר למחוק אותו.</p>':''}
         <h4>🗑 מחיקת המרחב</h4>
         <p class="ch-credit">רק המוביל/ה (${h(t.lead.name)}). הסעיפים, המשימות, הדיון והקישורים נמחקים לגמרי, והקבוצה יורדת מהרשימה באתר. כדאי לשמור קודם עותק ב"ייצוא להדפסה / PDF". חברי וחברות הקבוצה מקבלים/ות הודעה במייל.</p>
-        <form class="ch-inline" data-form="delete" style="grid-template-columns:1fr auto"><input name="email" type="email" required dir="ltr" placeholder="המייל שאיתו הקבוצה הוקמה" aria-label="המייל של המוביל/ה"><button class="ch-btn small danger">מחיקת המרחב</button></form>
+        <form class="ch-inline" data-form="delete" style="grid-template-columns:1fr auto">${editorTok()?'<span class="ch-credit">🛡 כניסת מנהלת הקהילה: אין צורך במייל.</span>':'<input name="email" type="email" required dir="ltr" placeholder="המייל שאיתו הקבוצה הוקמה" aria-label="המייל של המוביל/ה">'}<button class="ch-btn small danger">מחיקת המרחב</button></form>
       </div>`;
     }
     // סגירת המרחב לצוות שהתגבש (5.11.2026): בלי הצטרפות חדשה, והדיון והחומרים נפתחים רק עם קוד הצוות.
@@ -6119,7 +6141,7 @@ html[data-page="calls"] #resourceArea{display:none!important}
       }
       if(kind==='delete'){
         if(!confirm(`למחוק את המרחב "${ws.team.title}" לגמרי? אי אפשר לשחזר אותו.`))return;
-        try{await act('delete',{email:d.email});forget('המרחב נמחק')}catch(err){msg(err.message,'err')}
+        try{await act('delete',{email:d.email||''});forget('המרחב נמחק')}catch(err){msg(err.message,'err')}
         return;
       }
       if(kind==='member-add'){(async()=>{try{await act('member-add',{member:d.member,email:d.email,role:d.role});render(true);msg('✓ '+d.member+' נוסף/ה לצוות.','ok');refreshTeams()}catch(err){msg(err.message,'err')}})();return}

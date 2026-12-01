@@ -23,6 +23,8 @@ const NOT_RECRUITING = "הצוות לא מחפש שותפים ושותפות כ�
 const lockedRes = () => json({ error: "locked", message: "המרחב סגור לצוות. כדי להיכנס צריך את קוד הצוות שקיבלת מהמוביל/ה." }, 423);
 
 
+const ADMIN_NAME = "מנהלת הקהילה";
+
 function workspaceLink(site: string, t: Team, key: string) {
   return `${site}/match#team=${t.id}.${key}`;
 }
@@ -253,6 +255,17 @@ export default async (req: Request) => {
     return json({ ok: true, locked: !!t.locked });
   }
 
+  // מנהלת הקהילה נכנסת לכל מרחב עבודה בהרשאת מוביל/ה (1.12.2026: "איני יכולה להכנס לצוות כדי לעזור לו / למחוק/לערוך").
+  // כניסה בקוד הניהול בלבד. המפתח נרשם על "מנהלת הקהילה", בלי להוסיף אותה לרשימת הצוות. עובד גם במרחב סגור.
+  if (action === "admin-enter") {
+    if (!(await validToken(req, "admin"))) return json({ error: "unauthorized", message: "קוד הניהול שגוי או שפג תוקף הכניסה. אפשר להקליד אותו שוב." }, 401);
+    const t = await getTeam(clip(body.id, 80));
+    if (!t) return json({ error: "not_found", message: "הקבוצה לא נמצאה." }, 404);
+    const key = await issueKey(t, "lead", ADMIN_NAME);
+    await saveTeam(t);
+    return json({ ok: true, id: t.id, key, link: workspaceLink(site, t, key), name: ADMIN_NAME });
+  }
+
   if (action === "admin-delete" || action === "admin-rekey") {
     if (!(await validToken(req, "admin"))) return json({ error: "unauthorized" }, 401);
     const t = await getTeam(clip(body.id, 80));
@@ -314,16 +327,17 @@ export default async (req: Request) => {
     return json({ ok: true, left: true });
   }
 
-  // מחיקת המרחב: רק המוביל/ה, עם המייל שאיתו הקבוצה הוקמה. המחיקה סופית.
+  // מחיקת המרחב: רק המוביל/ה, עם המייל שאיתו הקבוצה הוקמה, או מנהלת הקהילה (בכניסת ניהול). המחיקה סופית.
   if (action === "delete") {
-    if (!t.lead.email || norm(body.email) !== norm(t.lead.email))
+    const byAdmin = await validToken(req, "admin");
+    if (!byAdmin && (!t.lead.email || norm(body.email) !== norm(t.lead.email)))
       return json({ error: "forbidden", message: "רק מי שמוביל/ה את הקבוצה יכול/ה למחוק את המרחב, עם המייל שאיתו הקבוצה הוקמה." }, 403);
     await deleteTeam(t.id);
     try { const fs = store("hosen-files"); const { blobs } = await fs.list({ prefix: `teamfiles/${t.id}/` }); for (const b of blobs) await fs.delete(b.key); } catch {}
     for (const x of t.members) {
       if (norm(x.email) === norm(t.lead.email)) continue;
       await mail(x.email, `מרחב העבודה "${t.title}" נמחק`,
-        [`שלום ${x.name},`, `${t.lead.name} מחק/ה את מרחב העבודה של קבוצת המשימה "${t.title}".`, "הקישור למרחב כבר לא פעיל."]);
+        [`שלום ${x.name},`, `${byAdmin ? ADMIN_NAME : t.lead.name} מחק/ה את מרחב העבודה של קבוצת המשימה "${t.title}".`, "הקישור למרחב כבר לא פעיל."]);
     }
     return json({ ok: true, deleted: true });
   }
