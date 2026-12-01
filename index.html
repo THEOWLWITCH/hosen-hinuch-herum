@@ -5240,6 +5240,23 @@ html[data-page="calls"] #resourceArea{display:none!important}
   const teamKey=id=>store.get('hosen.team.'+id);
   // כניסת מנהלת הקהילה (קוד הניהול), לכניסה לכל מרחב עבודה ולמחיקה בלי המייל של המוביל/ה.
   const editorTok=()=>{try{return sessionStorage.getItem('hosen_editor_token')||''}catch(e){return ''}};
+  // כניסת מנהלת הקהילה למרחב: קוד הניהול (אם עוד לא נכנסה לניהול בדפדפן הזה) ← מפתח מוביל/ה למרחב.
+  async function adminEnter(teamId,code){
+    if(code){let tok;try{tok=(await api('/api/auth',{method:'POST',body:JSON.stringify({code,mode:'admin'})})).token}catch(_){throw new Error('קוד הניהול שגוי.')}
+      try{sessionStorage.setItem('hosen_editor_token',tok)}catch(_){}}
+    if(!editorTok())throw new Error('נשמח לקוד הניהול.');
+    let j;try{j=await api('/api/teams',{method:'POST',headers:{Authorization:'Bearer '+editorTok()},body:JSON.stringify({action:'admin-enter',id:teamId})})}
+    catch(err){if(err.status===401){try{sessionStorage.removeItem('hosen_editor_token')}catch(_){}}throw err}
+    if(!j.key)throw new Error('הכניסה לא הושלמה. אפשר לנסות שוב.');
+    store.set('hosen.team.'+teamId,j.key);
+    return j.key;
+  }
+  const adminBox=()=>`<details class="ch-admin-enter"${editorTok()?' open':''}><summary>🛡 כניסה של מנהלת הקהילה</summary>
+        <p class="ch-credit">כניסה עם כל ההרשאות של המוביל/ה: עריכה, ניהול הצוות ומחיקת המרחב.</p>
+        <form class="ch-form" data-admin-enter>
+          ${editorTok()?'':'<label class="wide">קוד הניהול*<input name="adminCode" type="password" autocomplete="current-password" dir="ltr" required></label>'}
+          <div class="wide"><button class="ch-btn">🛡 כניסה כמנהלת הקהילה</button><div class="ch-status"></div></div>
+        </form></details>`;
   const myName=()=>store.get('hosen.team.myname');
 
   async function api(path,opts={}){
@@ -5626,24 +5643,11 @@ html[data-page="calls"] #resourceArea{display:none!important}
         ${codeField()}
         <div class="wide"><button class="ch-btn primary">כניסה</button><div class="ch-status"></div></div>
       </form>
-      <details class="ch-admin-enter"${editorTok()?' open':''}><summary>🛡 כניסה של מנהלת הקהילה</summary>
-        <p class="ch-credit">כניסה לכל מרחב עבודה, עם כל ההרשאות של המוביל/ה: עריכה, ניהול הצוות ומחיקת המרחב.</p>
-        <form class="ch-form" data-admin-enter>
-          ${editorTok()?'':'<label class="wide">קוד הניהול*<input name="adminCode" type="password" autocomplete="current-password" dir="ltr" required></label>'}
-          <div class="wide"><button class="ch-btn">🛡 כניסה כמנהלת הקהילה</button><div class="ch-status"></div></div>
-        </form></details>`);
+      ${adminBox()}`);
     m.querySelector('[data-admin-enter]').addEventListener('submit',async e=>{
       e.preventDefault();const st=e.target.querySelector('.ch-status');setStatus(st,'בודקת…');
-      try{
-        const code=e.target.elements.adminCode?.value.trim();
-        if(code){let tok;try{tok=(await api('/api/auth',{method:'POST',body:JSON.stringify({code,mode:'admin'})})).token}catch(_){throw new Error('קוד הניהול שגוי.')}
-          try{sessionStorage.setItem('hosen_editor_token',tok)}catch(_){}}
-        let j;try{j=await api('/api/teams',{method:'POST',headers:{Authorization:'Bearer '+editorTok()},body:JSON.stringify({action:'admin-enter',id:teamId})})}
-        catch(err){if(err.status===401){try{sessionStorage.removeItem('hosen_editor_token')}catch(_){}}throw err}
-        if(!j.key)throw new Error('הכניסה לא הושלמה. אפשר לנסות שוב.');
-        store.set('hosen.team.'+teamId,j.key);
-        m.close();renderTeams();openWorkspace(teamId);
-      }catch(err){setStatus(st,err.message,'err')}
+      try{await adminEnter(teamId,e.target.elements.adminCode?.value.trim());m.close();renderTeams();openWorkspace(teamId)}
+      catch(err){setStatus(st,err.message,'err')}
     });
     m.querySelector('form').addEventListener('submit',async e=>{
       e.preventDefault();const st=m.querySelector('.ch-status');setStatus(st,'בודקת…');
@@ -5717,6 +5721,8 @@ html[data-page="calls"] #resourceArea{display:none!important}
     catch(e){
       if(e.status===423){store.set(codeKey,'');return openTeamCode(teamId,e.message)}
       if(key)store.set('hosen.team.'+teamId,'');renderTeams();openEnter(teamId,'הדפדפן הזה עדיין לא מכיר את הכניסה שלך לקבוצה.');return}
+    // מנהלת הקהילה שנכנסה לניהול בדפדפן הזה, ונכנסה למרחב כחברה בצוות: הכניסה משודרגת להרשאת מוביל/ה.
+    if(team.role==='member'&&editorTok()){try{await adminEnter(teamId);return openWorkspace(teamId)}catch(_){}}
     const m=modal('<div id="chWs" class="ch-ws"></div>',true);
     const ws={team,tab:'home',drafts:{},conflicts:{},openSecs:{}};
     const call=()=>state.open.find(c=>c.id===ws.team.callId)||state.archive.find(c=>c.id===ws.team.callId);
@@ -5809,7 +5815,7 @@ html[data-page="calls"] #resourceArea{display:none!important}
         ['work','💬 עבודה משותפת',[['tab','talk','💬 דיון'],['tab','tasks','✅ משימות']]],
         ['research','🔬 מחקר',[['tab','write','✍ כתיבת הצעת המחקר'],['tab','links','📎 קבצים וקישורים'],['w','compass','🧭 שליחה למצפן המחקר']]],
         ['show','🌐 הצגת היוזמה',[['tab','home','🏠 שם, תקציר וצוות'],['tab','credit','📜 תוצרי היוזמה וקרדיט'],...(lead()?[['w','showcase',t.private?'👁 החזרה לחלון הראווה':'🙈 הסתרה מחלון הראווה']]:[]),['w','print','🖨 ייצוא להדפסה / PDF'],['w','word','📄 ייצוא ל-Word']]],
-        ['manage','⚙ ניהול המרחב',[['tab','team','👥 הצוות'+reqs],...(t.locked?[]:[['w','link','🔗 הזמנת שותפים ושותפות']]),...(lead()?[['w','go-lock',t.locked?'🔓 ניהול סגירת המרחב':'🔒 סגירת המרחב לצוות']]:[]),...(isMember()?[['w','go-leave','🚪 יציאה מהיוזמה']]:[])]]
+        ['manage','⚙ ניהול המרחב',[['tab','team','👥 הצוות'+reqs],...(t.locked?[]:[['w','link','🔗 הזמנת שותפים ושותפות']]),...(lead()?[['w','go-lock',t.locked?'🔓 ניהול סגירת המרחב':'🔒 סגירת המרחב לצוות']]:[]),...(isMember()?[['w','go-leave','🚪 יציאה מהיוזמה']]:[]),...(lead()?[['w','go-delete','🗑 מחיקת המרחב']]:[])]]
       ];
       const cur=groups.find(g=>g[2].some(([k,v])=>k==='tab'&&v===ws.tab));
       const curItem=cur&&cur[2].find(([k,v])=>k==='tab'&&v===ws.tab);
@@ -5954,6 +5960,7 @@ html[data-page="calls"] #resourceArea{display:none!important}
         <h4>🚪 יציאה מהקבוצה</h4>
         <p class="ch-credit">השם יוצא מרשימת הקבוצה, והקישור שלך מפסיק לעבוד. אפשר לחזור בכל עת בכפתור "הצטרפות לצוות".</p>
         ${mine?`<form class="ch-inline" data-form="leave" style="grid-template-columns:1fr auto"><input type="hidden" name="member" value="${h(mine.name)}"><span>${h(mine.name)}</span><button class="ch-btn small">יציאה מהקבוצה</button></form>`:choose.length?`<form class="ch-inline" data-form="leave" style="grid-template-columns:1fr auto"><select name="member" required aria-label="מי יוצא/ת מהקבוצה"><option value="">איזה שם ברשימה הוא שלך?</option>${choose.map(x=>`<option>${h(x.name)}</option>`).join('')}</select><button class="ch-btn small">יציאה מהקבוצה</button></form>`:'<p class="ch-credit">השם שלך לא מופיע ברשימת הקבוצה.</p>'}
+        ${adminBox()}
       </div>`;
       }
       return `${lockZone()}<div class="ch-ws-end" id="chWsLeave">
@@ -5964,7 +5971,7 @@ html[data-page="calls"] #resourceArea{display:none!important}
           ${others.length?`<select name="newLead" aria-label="אם המוביל/ה יוצא/ת: מי מוביל/ה מעכשיו"><option value="">אם ${h(t.lead.name)} יוצא/ת: מי מוביל/ה מעכשיו?</option>${others.map(x=>`<option>${h(x.name)}</option>`).join('')}</select>`:''}
           <button class="ch-btn small">יציאה מהמרחב</button></form>
         ${t.members.length===1?'<p class="ch-credit">יש במרחב חבר/ה אחד/ת בלבד. אם הוא כבר לא נחוץ, אפשר למחוק אותו.</p>':''}
-        <h4>🗑 מחיקת המרחב</h4>
+        <h4 id="chWsDelete">🗑 מחיקת המרחב</h4>
         <p class="ch-credit">רק המוביל/ה (${h(t.lead.name)}). הסעיפים, המשימות, הדיון והקישורים נמחקים לגמרי, והקבוצה יורדת מהרשימה באתר. כדאי לשמור קודם עותק ב"ייצוא להדפסה / PDF". חברי וחברות הקבוצה מקבלים/ות הודעה במייל.</p>
         <form class="ch-inline" data-form="delete" style="grid-template-columns:1fr auto">${editorTok()?'<span class="ch-credit">🛡 כניסת מנהלת הקהילה: אין צורך במייל.</span>':'<input name="email" type="email" required dir="ltr" placeholder="המייל שאיתו הקבוצה הוקמה" aria-label="המייל של המוביל/ה">'}<button class="ch-btn small danger">מחיקת המרחב</button></form>
       </div>`;
@@ -6079,6 +6086,7 @@ html[data-page="calls"] #resourceArea{display:none!important}
       if(w==='showcase'){const hide=!ws.team.private;if(hide&&!confirm('להסתיר את היוזמה מחלון הראווה? הצוות ממשיך לעבוד כרגיל, ואפשר להחזיר אותה בכל עת מאותו תפריט.'))return;try{await act('meta',{private:hide});render(true);msg(hide?'✓ היוזמה הוסתרה מחלון הראווה.':'✓ היוזמה מוצגת שוב בחלון הראווה'+(ws.team.summary?.trim()?'.':', אחרי שיתווסף לה תקציר.'),'ok');refreshTeams()}catch(err){msg(err.message,'err')}return}
       if(w==='go-lock'){ws.tab='team';render();m.querySelector('#chWsLock')?.scrollIntoView({behavior:'smooth',block:'center'});return}
       if(w==='unlock'){if(confirm('לפתוח את המרחב מחדש? אחרי הפתיחה אפשר יהיה להצטרף לצוות, ולהיכנס בלי קוד הצוות.'))run(async()=>{await act('unlock');msg('✓ המרחב נפתח מחדש להצטרפות.','ok');refreshTeams()});return}
+      if(w==='go-delete'){ws.tab='team';render();m.querySelector('#chWsDelete')?.scrollIntoView({behavior:'smooth',block:'center'});return}
       if(w==='go-leave'){ws.tab='team';render();m.querySelector('#chWsLeave')?.scrollIntoView({behavior:'smooth',block:'center'});return}
       if(w==='link'){
         const im=modal(`<h2>הזמנת שותפים/ות לקבוצה</h2><p>מי שמוזמן/ת מצטרף/ת עם השם, המייל וקוד הקהילה, כחבר/ה בצוות. הניהול והמחיקה נשארים אצל המוביל/ה.</p>
@@ -6098,6 +6106,9 @@ html[data-page="calls"] #resourceArea{display:none!important}
       if(w==='word')return window.hosenAriadne?.wordProposal(ws.team,call());
     });
     m.addEventListener('submit',async e=>{
+      const ae=e.target.closest('[data-admin-enter]');
+      if(ae){e.preventDefault();const st=ae.querySelector('.ch-status');setStatus(st,'בודקת…');
+        try{await adminEnter(teamId,ae.elements.adminCode?.value.trim());m.close();openWorkspace(teamId)}catch(err){setStatus(st,err.message,'err')}return}
       const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
       const d=formData(f),kind=f.dataset.form;
       if(kind==='note-add'){try{await act('note-add',{sectionId:f.dataset.sec,quote:ws.noteQuote||'',text:d.text});ws.noteFor='';ws.noteQuote='';render(true);msg('✓ ההערה נוספה.','ok')}catch(err){msg(err.message,'err')}return}
