@@ -2429,6 +2429,12 @@ body:has(.feedback-modal.open){
   <div class="board-feed hp-feed" tabindex="0" aria-label="רשימת המחקרים, אפשר לגלול"><p class="muted">טוען...</p></div>
   <p class="hp-foot"><span class="hp-count"></span><a class="hn-link" href="/articles">לכל המחקרים ›</a></p>
 </aside>
+<!-- 21.12.2026: ההצעות של חברי וחברות הקהילה לכנס החינוך במופ"ת (ICER 2027). כל חבר/ת קהילה מוסיפים ומעדכנים. השרת: netlify/functions/conf-proposals.mts -->
+<aside class="community-board hp-panel" id="hpConf" aria-label="ההצעות שלנו לכנס החינוך במופ״ת">
+  <div class="community-board-head"><div class="cb-title"><span class="cb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16" stroke="#1d4466" stroke-width="1.7" stroke-linecap="round"/><path d="M6 20.5v-7h12v7" fill="none" stroke="#1d4466" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 13.5V9" stroke="#8a2240" stroke-width="1.6" stroke-linecap="round"/><path d="M8.5 9h7l-3.5-5.5z" fill="none" stroke="#8a2240" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="17" r="1.3" fill="#d9a23a"/></svg></span><div><h2>ההצעות שלנו לכנס החינוך במופ״ת <span class="cb-ar" lang="ar" dir="rtl">مقترحاتنا لمؤتمر التربية في موفت</span></h2></div></div></div>
+  <div class="board-feed hp-feed cp-feed" tabindex="0" aria-label="רשימת ההצעות לכנס, אפשר לגלול"><p class="muted">טוען...</p></div>
+  <p class="hp-foot"><span class="hp-count"></span><button type="button" class="hn-link cp-add" onclick="cpOpen()"><span class="cp-he">➕ הוספת הצעה</span><span class="cp-ar" lang="ar">➕ إضافة مقترح</span></button></p>
+</aside>
 <aside class="community-board hp-panel" id="hpField" aria-label="מהשטח">
   <div class="community-board-head"><div class="cb-title"><span class="cb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 19.5h17" stroke="#1d4466" stroke-width="1.7" stroke-linecap="round"/><path d="M6 19.5V11l6-5 6 5v8.5" fill="none" stroke="#1d4466" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19.5v-4.5h4v4.5" fill="none" stroke="#8a2240" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="10.5" r="1.2" fill="#d9a23a"/></svg></span><div><h2>מהשטח <span class="cb-ar" lang="ar" dir="rtl">من الميدان</span></h2></div></div></div>
   <div class="board-feed hp-feed" tabindex="0" aria-label="רשימת המקרים והבעיות מהשטח, אפשר לגלול"><p class="muted">טוען...</p></div>
@@ -10095,6 +10101,127 @@ html body #now .hp-panel{display:flex;flex-direction:column;height:520px;min-hei
     document.documentElement.style.setProperty('--hp-h',Math.max(400,Math.min(600,h))+'px'); // 19.11.2026: לפחות 400 כדי שיהיה מקום לקרוא; במסך נמוך העמוד נגלל קצת
   }
   document.addEventListener('DOMContentLoaded',fit);addEventListener('load',fit);addEventListener('resize',fit);mq.addEventListener?.('change',fit);
+})();
+</script>
+<div id="cpModal" class="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="cpModalTitle" dir="rtl">
+  <div class="modal-card cp-card">
+    <button type="button" class="close" onclick="cpClose()" aria-label="סגירה">×</button>
+    <h2 id="cpModalTitle">הצעה לכנס החינוך במופ״ת</h2>
+    <p class="muted cp-intro">כל חברי וחברות הקהילה יכולים להוסיף הצעה ולעדכן הצעות קיימות. הגרסה הקודמת נשמרת בכל עדכון.</p>
+    <form id="cpForm" class="cp-form" novalidate>
+      <label>שם המחקר*<input name="title" dir="auto" maxlength="220" required></label>
+      <label>כותרת משנה<input name="subtitle" dir="auto" maxlength="260"></label>
+      <label>צוות המחקר*<textarea name="team" dir="auto" rows="3" maxlength="1500" required placeholder="שם, תואר ומוסד. כל חבר או חברת צוות בשורה נפרדת"></textarea></label>
+      <label>תקציר*<textarea name="abstract" dir="auto" rows="9" maxlength="4000" required></textarea><span class="cp-len" aria-live="polite"></span></label>
+      <label>קוד הקהילה*<input name="communityCode" type="password" autocomplete="off"></label>
+      <p class="cp-status" role="status" aria-live="polite"></p>
+      <div class="cp-actions"><button type="submit" class="cp-save">שמירה</button><button type="button" class="secondary" onclick="cpClose()">ביטול</button><button type="button" class="cp-del" hidden>🗑 מחיקת ההצעה</button></div>
+    </form>
+  </div>
+</div>
+<style id="conf-proposals-v1">
+/* 21.12.2026: חלון "ההצעות שלנו לכנס החינוך במופ"ת" בעמוד הראשי: במחשב לכל הרוחב, מתחת לארבעת החלונות; בטלפון אחרון */
+@media(min-width:851px){
+  html[data-page="now"] body #now #hpConf{grid-column:1 / -1!important;grid-row:3!important}
+  #now #hpConf .cp-feed{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px}
+  #now #hpConf .cp-feed>p.muted{grid-column:1 / -1}
+}
+@media(max-width:850px){html[data-page="now"] body #now #hpConf{grid-row:5!important;grid-column:1!important}}
+html:not([data-page="now"]) #hpConf{display:none!important}
+#now #hpConf .board-message-card{margin:0!important;border:1px solid #e2cfa8!important;border-radius:14px!important;background:#fffcf6!important}
+#now #hpConf h3{color:#8a2240!important;font-size:16.5px!important;font-weight:800}
+#now #hpConf .cp-sub{margin:0 0 6px;font-size:14px;font-weight:600;color:#1f4a63;line-height:1.4}
+#now #hpConf .hp-who{white-space:pre-line;font-weight:600;color:#1f4a63}
+#now #hpConf .hp-who::before{content:"👥 "}
+#now #hpConf .cp-abs{white-space:pre-line}
+#now #hpConf .cp-abs.cut{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#now #hpConf .cp-links{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
+#now #hpConf .cp-links button,#hpConf .cp-add{all:unset;cursor:pointer;color:#1d5a80;font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#now #hpConf .cp-links button:hover,#hpConf .cp-add:hover{color:#8a2240}
+#now #hpConf .cp-links button:focus-visible,#hpConf .cp-add:focus-visible{outline:2px solid #1d5a80;outline-offset:2px;border-radius:3px}
+#now #hpConf .cp-date{font-size:12px;color:#6e818b}
+.cp-ar{display:none}#hpConf.ar-mode .cp-ar{display:inline;font-family:"Noto Sans Arabic",Assistant,sans-serif}#hpConf.ar-mode .cp-he{display:none}
+/* במצב ערבית: רק הצעות שנכתבו בערבית; אם אין — משפט קצר בערבית */
+#now #hpConf.ar-mode .board-message-card:not(.cp-has-ar){display:none!important}
+#now #hpConf .cp-ar-empty{display:none;grid-column:1 / -1;font-family:"Noto Sans Arabic",Assistant,sans-serif}
+#now #hpConf.ar-mode .cp-feed:not(:has(.cp-has-ar)) .cp-ar-empty{display:block}
+#hpConf.ar-mode .cp-feed>p.muted:not(.cp-ar-empty){display:none}
+.cp-card{width:min(640px,94vw)!important}
+.cp-form{display:grid;gap:12px;margin-top:10px}
+.cp-form label{display:grid;gap:5px;margin:0!important;font-weight:700;color:#173b5d;font-size:14.5px}
+.cp-form input,.cp-form textarea{margin:0!important;font:inherit;font-weight:400;border:1px solid #cfdbe1;border-radius:10px;padding:9px 11px;width:100%;box-sizing:border-box}
+.cp-form textarea{resize:vertical;line-height:1.5}
+.cp-len{font-weight:400;font-size:12px;color:#6e818b}
+.cp-status{margin:0;min-height:1.2em;font-size:14px;color:#8a2240}
+.cp-actions{display:flex;flex-wrap:wrap;gap:10px}
+.cp-actions button{border:0;border-radius:999px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer;background:#1f4a63;color:#fff}
+.cp-actions .secondary{background:#eef3f5;color:#1f4a63}
+.cp-actions .cp-del{background:none;color:#a02a3a;text-decoration:underline;margin-inline-start:auto;padding-inline:4px}
+</style>
+<script id="conf-proposals-v1-js">
+(function(){
+  const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const day=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric',year:'numeric'})};
+  let items=[],editing=null,started=0;
+  const win=()=>document.getElementById('hpConf');
+  const modal=()=>document.getElementById('cpModal');
+  const isAdmin=()=>{try{return currentAccessRole==='admin'&&!!activeAccessToken()}catch(e){return false}};
+  const heads=()=>{try{return apiHeaders()}catch(e){return {'Content-Type':'application/json'}}};
+  function render(){
+    const w=win();if(!w)return;const feed=w.querySelector('.cp-feed');
+    const AR=/[\u0600-\u06FF]/;
+    feed.innerHTML=(items.length?items.map(x=>`<article class="board-message-card${AR.test(x.title+x.subtitle+x.abstract)?' cp-has-ar':''}" data-id="${E(x.id)}">
+      <div class="hp-top"><span class="cp-date">${x.updatedAt&&x.updatedAt!==x.createdAt?'עודכן ב־'+E(day(x.updatedAt)):'נוסף ב־'+E(day(x.createdAt))}</span></div>
+      <h3 dir="auto">${E(x.title)}</h3>${x.subtitle?`<p class="cp-sub" dir="auto">${E(x.subtitle)}</p>`:''}
+      <p class="hp-who" dir="auto">${E(x.team)}</p>
+      <div class="board-message-text cp-abs cut" dir="auto">${E(x.abstract)}</div>
+      <div class="cp-links"><button type="button" data-cp="more"><span class="cp-he">התקציר המלא</span><span class="cp-ar" lang="ar">الملخّص الكامل</span></button><button type="button" data-cp="edit"><span class="cp-he">✏ עדכון</span><span class="cp-ar" lang="ar">✏ تحديث</span></button></div>
+    </article>`).join(''):'<p class="muted">עוד אין הצעות. אפשר להוסיף את ההצעה הראשונה.</p>')+'<p class="muted cp-ar-empty" lang="ar" dir="rtl">المقترحات متوفّرة بالعبرية فقط حاليًا. يمكن إضافة مقترح بالعربية.</p>';
+    w.querySelector('.hp-count').textContent=items.length===1?'הצעה אחת':items.length?items.length+' הצעות':'';
+    // "התקציר המלא" רק כשהתקציר באמת נחתך
+    requestAnimationFrame(()=>feed.querySelectorAll('.board-message-card').forEach(c=>{const a=c.querySelector('.cp-abs');if(a.scrollHeight<=a.clientHeight+2)c.querySelector('[data-cp="more"]').hidden=true}));
+  }
+  async function load(){try{const d=await fetch('/api/conf-proposals',{cache:'no-store'}).then(r=>r.json());items=Array.isArray(d.items)?d.items:[];render()}catch(e){const w=win();if(w)w.querySelector('.cp-feed').innerHTML='<p class="muted">לא הצלחנו לטעון את ההצעות כרגע.</p>'}}
+  function status(t){modal().querySelector('.cp-status').textContent=t||''}
+  function len(){const f=document.getElementById('cpForm'),n=f.abstract.value.trim().split(/\s+/).filter(Boolean).length;modal().querySelector('.cp-len').textContent=n?n+' מילים':''}
+  window.cpOpen=function(id){
+    const m=modal(),f=document.getElementById('cpForm');editing=id?items.find(x=>x.id===id)||null:null;
+    f.title.value=editing?editing.title:'';f.subtitle.value=editing?editing.subtitle||'':'';f.team.value=editing?editing.team:'';f.abstract.value=editing?editing.abstract:'';
+    document.getElementById('cpModalTitle').textContent=editing?'עדכון הצעה לכנס החינוך במופ״ת':'הצעה חדשה לכנס החינוך במופ״ת';
+    m.querySelector('.cp-del').hidden=!(editing&&isAdmin());
+    const code=f.communityCode.closest('label');if(isAdmin())code.style.display='none';
+    status('');len();m.classList.add('open');setTimeout(()=>f.title.focus(),50);
+  };
+  window.cpClose=function(){modal().classList.remove('open');editing=null};
+  async function save(e){
+    e.preventDefault();const f=document.getElementById('cpForm'),btn=f.querySelector('.cp-save');
+    const body={action:'save',id:editing?editing.id:'',title:f.title.value,subtitle:f.subtitle.value,team:f.team.value,abstract:f.abstract.value,code:f.communityCode.value};
+    if(!body.title.trim()||!body.team.trim()||!body.abstract.trim()){status('נשמח לשם המחקר, לצוות המחקר ולתקציר.');return}
+    btn.disabled=true;status('שומרים...');
+    try{const r=await fetch('/api/conf-proposals',{method:'POST',headers:heads(),body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
+      if(!r.ok){status(d.message||'השמירה לא הצליחה. נסו שוב.');return}
+      const i=items.findIndex(x=>x.id===d.item.id);if(i>=0)items[i]=d.item;else items.unshift(d.item);render();cpClose();
+      const c=win().querySelector(`[data-id="${CSS.escape(d.item.id)}"]`);if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'});
+    }catch(err){status('השמירה לא הצליחה. נסו שוב.')}finally{btn.disabled=false}
+  }
+  async function del(){
+    if(!editing||!confirm('למחוק את ההצעה "'+editing.title+'"? אי אפשר לבטל את המחיקה.'))return;
+    try{const r=await fetch('/api/conf-proposals',{method:'POST',headers:heads(),body:JSON.stringify({action:'delete',id:editing.id})});if(!r.ok){const d=await r.json().catch(()=>({}));status(d.message||'המחיקה לא הצליחה.');return}
+      items=items.filter(x=>x.id!==editing.id);render();cpClose()}catch(e){status('המחיקה לא הצליחה.')}
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    const w=win();if(!w)return;
+    w.addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(!b)return;const c=b.closest('[data-id]');
+      if(b.dataset.cp==='edit')cpOpen(c.dataset.id);
+      else{const a=c.querySelector('.cp-abs'),open=a.classList.toggle('cut');b.querySelector('.cp-he').textContent=open?'התקציר המלא':'פחות';b.querySelector('.cp-ar').textContent=open?'الملخّص الكامل':'أقلّ'}});
+    const f=document.getElementById('cpForm');f.addEventListener('submit',save);f.abstract.addEventListener('input',len);
+    modal().querySelector('.cp-del').addEventListener('click',del);
+    modal().addEventListener('click',e=>{if(e.target===modal())cpClose()});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal().classList.contains('open'))cpClose()});
+    if((document.documentElement.dataset.page||'now')==='now'){started=1;load()}
+  });
+  // מעבר לעמוד הראשי מתוך האתר (בלי טעינה מחדש)
+  addEventListener('popstate',()=>{if(!started&&(document.documentElement.dataset.page||'now')==='now'){started=1;load()}});
 })();
 </script>
 <style id="banner-bilingual-v1">
