@@ -10120,13 +10120,24 @@ html body #now .hp-panel{display:flex;flex-direction:column;height:520px;min-hei
   </div>
 </div>
 <style id="conf-proposals-v1">
-/* 21.12.2026: חלון "ההצעות שלנו לכנס החינוך במופ"ת" בעמוד הראשי: במחשב לכל הרוחב, מתחת לארבעת החלונות; בטלפון אחרון */
+/* 21.12.2026: חלון "ההצעות שלנו לכנס החינוך במופ"ת" בראש העמוד הראשי, לכל הרוחב (גם בטלפון ראשון) */
 @media(min-width:851px){
-  html[data-page="now"] body #now #hpConf{grid-column:1 / -1!important;grid-row:3!important}
+  /* 21.12.2026: החלון בראש העמוד הראשי, מעל ארבעת החלונות */
+  html[data-page="now"] body main #now #hpConf{grid-column:1 / -1!important;grid-row:1!important}
+  html[data-page="now"] body main #now .community-board:not(.news-board):not(.hp-panel){grid-row:2!important}
+  html[data-page="now"] body main #now #hpInitiatives{grid-row:2!important}
+  html[data-page="now"] body main #now .news-board{grid-row:3!important}
+  html[data-page="now"] body main #now #hpResearch{grid-row:3!important}
   #now #hpConf .cp-feed{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px}
   #now #hpConf .cp-feed>p.muted{grid-column:1 / -1}
 }
-@media(max-width:850px){html[data-page="now"] body #now #hpConf{grid-row:5!important;grid-column:1!important}}
+@media(max-width:850px){
+  html[data-page="now"] body main #now #hpConf{grid-row:1!important;grid-column:1!important}
+  html[data-page="now"] body main #now .community-board:not(.news-board):not(.hp-panel){grid-row:2!important}
+  html[data-page="now"] body main #now #hpInitiatives{grid-row:3!important}
+  html[data-page="now"] body main #now .news-board{grid-row:4!important}
+  html[data-page="now"] body main #now #hpResearch{grid-row:5!important}
+}
 html:not([data-page="now"]) #hpConf{display:none!important}
 /* 21.12.2026: רקע לבן עם פס עליון בשלושת צבעי האתר (אפשרות 3) */
 html body #now #hpConf .board-message-card{margin:0!important;border:1px solid #e2cfa8!important;border-radius:14px!important;background:#fff!important;position:relative;overflow:hidden;padding-top:16px!important;flex:0 0 auto!important}
