@@ -2371,7 +2371,7 @@ body:has(.feedback-modal.open){
     <div class="hn-group">
       <button type="button" class="hn-top" aria-expanded="false" aria-controls="hnMenuInit">יוזמות הקהילה</button>
       <div class="hn-menu" id="hnMenuInit">
-        <a class="hn-item" data-route="match" href="/match#workspaces">מרחבי העבודה הפעילים</a>
+        <a class="hn-item" data-route="match" href="/match#workspaces" style="display:none">מרחבי העבודה הפעילים</a>
         <a class="hn-item" data-route="kikar" href="/kikar">🏛 כיכר הקהילה</a>
         <a class="hn-item" data-route="field" href="/field">🌾 מהשטח</a>
       </div>
@@ -9374,7 +9374,7 @@ section#collabHub.cb{padding:20px 22px 24px!important}
       <button type="button" class="sc-new" data-go="prop">➕ הצעת יוזמה חדשה</button></div>
       <div class="sc-filters" role="group" aria-label="סינון לפי שלב"><button type="button" data-f="all" class="on">הכול <small></small></button><button type="button" data-f="seek">מחפשות שותפים ושותפות <small></small></button><button type="button" data-f="work">בעבודה <small></small></button><button type="button" data-f="out">תוצרי היוזמה <small></small></button></div>
       <div class="sc-grid"><p class="sc-empty">טוען…</p></div>
-      <p class="sc-links"><a href="#workspaces" data-go="work">כל הצוותים הפעילים ›</a> <a href="#proposals" data-go="prop">כל הרעיונות וההצעות ›</a></p>`;
+      <p class="sc-links"><a href="#proposals" data-go="prop">כל הרעיונות וההצעות ›</a></p>`;
     portal.addEventListener('click',e=>{
       const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;draw();return}
       const c=e.target.closest('[data-open]');if(c){e.stopPropagation();openItem(c.dataset.open,c.dataset.id)}
